@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Meine App</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- iOS PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Meine App">
+    
+    <!-- Zusätzliche iOS PWA Meta Tags für vollständige Vollbild-Darstellung -->
+    <meta name="apple-touch-fullscreen" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    
+    <!-- Verhindert zoomen und scrolling -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- App Icons für verschiedene Größen -->
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="./icon-152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="./icon-120.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+</head>
+<body>
+
+
+
+<style>
+    :root {
+        --vh: 1vh;
+    }
+    
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        height: calc(var(--vh, 1vh) * 100); /* Fallback für dynamische Höhe */
+        height: 100dvh; /* Dynamic viewport height für mobile */
+        width: 100vw;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: black;
+        position: fixed;
+        top: 0;
+        left: 0;
+        /* Safe area für iPhone mit Notch */
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        
+        /* Verhindert iOS Safari Navigationsleiste */
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        
+        /* Vollbild für PWA */
+        min-height: 100vh;
+        min-height: calc(var(--vh, 1vh) * 100);
+        min-height: 100dvh;
+        max-height: 100vh;
+        max-height: calc(var(--vh, 1vh) * 100);
+        max-height: 100dvh;
+    }
+    
+    /* Spezielle iOS Safari PWA Styles */
+    @supports (padding: max(0px)) {
+        html, body {
+            height: 100vh;
+            height: calc(100vh - env(keyboard-inset-height, 0px));
+            padding-bottom: max(env(safe-area-inset-bottom), 0px);
+        }
+    }
+    
+    /* Verhindert bounce scrolling auf iOS */
+    html {
+        height: 100%;
+        overflow: hidden;
+        position: fixed;
+        width: 100%;
+    }
+
+    img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+</style>
+
+<img src="bild.png" alt="Mein Bild">
+
+
+<!-- Button über dem Hintegrundbild -->
+<button id="meinButton">
+    <img src="button.jpg" alt="Button">
+</button>
+
+<style>
+    /* Button-Style - iPhone 13 Äquivalent für Samsung S23 */
+    #meinButton {
+        position: absolute; /* Wichtig, damit man ihn frei positionieren kann */
+        top: 830px;         /* Feste Position wie iPhone 13 */
+        left: 50%;          /* Horizontal zentriert */
+        transform: translateX(-50%); /* Exakte Zentrierung */
+        border: none;       /* Rahmen entfernen */
+        background: none;   /* Hintergrund des Buttons unsichtbar */
+        padding: 0;         /* Kein zusätzliches Padding */
+    }
+
+    #meinButton img {
+        width: 500px;       /* Feste Breite wie iPhone 13 */
+        height: auto;       /* Höhe passt sich automatisch an */
+    }
+</style>
+
+
+<!-- Canvas -->
+<canvas id="myCanvas" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; border:none; margin:0; padding:0;"></canvas>
+
+<!-- Input Feld - iPhone 13 Äquivalent für Samsung S23 -->
+<input 
+  id="betragInput" 
+  type="text" 
+  inputmode="decimal"
+  placeholder="CHF 0.00" 
+  style="display:none;
+         position:fixed;
+         top:300px;
+         left:50%;
+         transform:translateX(-50%);
+         font-size:30px;
+         color:gray;
+         text-align:center;
+         border:none;
+         outline:none;
+         background:transparent;
+         width:200px;"
+  value="CHF 0.00">
+
+<!-- Bild hinzufügen Button - iPhone 13 Äquivalent für Samsung S23 -->
+<button id="addImageBtn" style="display:none; position:fixed; top:100px; right:40px; width:40px; height:40px; font-size:22px; color:white; background:rgba(0,0,0,0.5); border:none; border-radius:20px; z-index:10;">📷</button>
+<input type="file" id="userImageInput" accept="image/*" style="display:none;">
+
+<!-- Zweiter Button (als Bild), erscheint zusammen mit Kamera-Button - iPhone 13 Äquivalent -->
+<button id="openSecondCanvasBtn" style="display:none; position:fixed; top:580px; left:50%; transform:translateX(-50%); width:450px; height:450px; border:none; background:none; padding:0; overflow:hidden; z-index:11;">
+    <img src="zweiterButton.jpg" alt="Neues Canvas öffnen" style="width:450px; height:450px;">
+</button>
+
+<!-- Fullscreen Canvas für das zweite Bild -->
+<canvas id="secondCanvas" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; margin:0; padding:0; z-index:100;"></canvas>
+
+<!-- Dritter Button (als Bild), erscheint im zweiten Canvas unten - iPhone 13 Äquivalent -->
+<button id="dritterButton" style="display:none; position:fixed; left:50%; bottom:20px; transform:translateX(-50%); width:420px; height:112px; border:none; background:none; padding:0; overflow:hidden; z-index:101;">
+    <img src="dritterButton.jpg" alt="Dritter Button" style="width:420px; height:112px;">
+</button>
+
+<script>
+// Service Worker registrieren
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js')
+      .then(function(registration) {
+        console.log('ServiceWorker registration successful');
+      }, function(err) {
+        console.log('ServiceWorker registration failed: ', err);
+      });
+  });
+}
+
+// iOS PWA Vollbild Fix
+function setupFullscreenPWA() {
+    // Check if running as PWA on iOS
+    if (window.matchMedia('(display-mode: standalone)').matches || 
+        window.navigator.standalone === true) {
+        
+        // Set viewport height to actual screen height
+        const setViewportHeight = () => {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+            
+            // Force full height
+            document.body.style.height = `${window.innerHeight}px`;
+            document.documentElement.style.height = `${window.innerHeight}px`;
+        };
+        
+        setViewportHeight();
+        
+        // Update on resize and orientation change
+        window.addEventListener('resize', setViewportHeight);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(setViewportHeight, 100);
+        });
+        
+        // Prevent scrolling
+        document.addEventListener('touchmove', function(e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Hide iOS Safari UI completely
+        setTimeout(() => {
+            window.scrollTo(0, 1);
+        }, 100);
+    }
+}
+
+// Run on load
+document.addEventListener('DOMContentLoaded', setupFullscreenPWA);
+window.addEventListener('load', setupFullscreenPWA);
+
+let letzterBetrag = "CHF 0.00";
+let userBildObjekt = null;
+
+// Button öffnet erstes Canvas
+document.getElementById("meinButton").addEventListener("click", function() {
+    let canvas = document.getElementById("myCanvas");
+    let input = document.getElementById("betragInput");
+    canvas.style.display = "block";
+    input.style.display = "block";
+    input.value = "CHF 0.00";
+    input.style.color = "gray";
+
+    let ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let img = new Image();
+    img.src = "zahlung.jpg";
+    img.onload = function() {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+
+    document.getElementById("addImageBtn").style.display = "block";
+    document.getElementById("openSecondCanvasBtn").style.display = "block";
+});
+
+// Input-Feld Verhalten anpassen
+document.getElementById("betragInput").addEventListener("focus", function() {
+    if (this.value === "CHF 0.00") {
+        this.value = "CHF ";
+        this.style.color = "black";
+    }
+});
+
+document.getElementById("betragInput").addEventListener("input", function() {
+    let val = this.value.replace(/^CHF\s*/, "").replace(/[^0-9.]/g, "");
+    if (val !== "") {
+        let parts = val.split(".");
+        if (parts.length > 2) val = parts[0] + "." + parts[1];
+        this.value = "CHF " + val;
+        this.style.color = "black";
+        this.setSelectionRange(this.value.length, this.value.length);
+    } else {
+        this.value = "CHF ";
+        this.style.color = "black";
+    }
+    letzterBetrag = this.value;
+});
+
+document.getElementById("betragInput").addEventListener("blur", function() {
+    let val = this.value.replace(/^CHF\s*/, "").replace(/[^0-9.]/g, "");
+    if (val !== "") {
+        let num = parseFloat(val);
+        if (!isNaN(num)) this.value = "CHF " + num.toFixed(2);
+        this.style.color = "black";
+    } else {
+        this.value = "CHF 0.00";
+        this.style.color = "gray";
+    }
+    letzterBetrag = this.value;
+});
+
+// Bild hinzufügen Button Funktion
+document.getElementById("addImageBtn").onclick = function() {
+    document.getElementById("userImageInput").click();
+};
+
+// Bild vom User ins Canvas zeichnen und Kamera-Button ausblenden
+document.getElementById("userImageInput").onchange = function(e) {
+    let file = e.target.files[0];
+    if (!file) return;
+    let reader = new FileReader();
+    reader.onload = function(ev) {
+        let img = new Image();
+        img.src = ev.target.result;
+        img.onload = function() {
+            let canvas = document.getElementById("myCanvas");
+            let ctx = canvas.getContext("2d");
+            // Zielgröße - iPhone 13 Äquivalent
+            let maxW = 290;
+            let maxH = 80;
+            // Seitenverhältnis berechnen
+            let ratio = Math.min(maxW / img.width, maxH / img.height);
+            let w = img.width * ratio;
+            let h = img.height * ratio;
+            let x = (canvas.width - w) / 2;
+            let y = 185;
+            ctx.drawImage(img, x, y, w, h);
+
+            document.getElementById("addImageBtn").style.display = "none";
+            userBildObjekt = img;
+            userBildObjekt._drawW = w; // Speichere die berechnete Größe für später
+            userBildObjekt._drawH = h;
+        };
+    };
+    reader.readAsDataURL(file);
+};
+
+// Zweiter Button öffnet Fullscreen-Canvas mit zweitesBild.jpg als Hintergrund
+// und zeigt Betrag und User-Bild in der unteren Hälfte
+document.getElementById("openSecondCanvasBtn").onclick = function() {
+    let secondCanvas = document.getElementById("secondCanvas");
+    secondCanvas.style.display = "block";
+    document.getElementById("dritterButton").style.display = "block"; // Dritter Button anzeigen
+    secondCanvas.width = window.innerWidth;
+    secondCanvas.height = window.innerHeight;
+    let ctx = secondCanvas.getContext("2d");
+    let img = new Image();
+    img.src = "zweitesBild.jpg";
+    img.onload = function() {
+        ctx.clearRect(0, 0, secondCanvas.width, secondCanvas.height);
+        ctx.drawImage(img, 0, 0, secondCanvas.width, secondCanvas.height);
+
+        // Betrag Schriftgröße - iPhone 13 Äquivalent für Samsung S23
+        ctx.font = "36px Arial"; // Feste Schriftgröße wie iPhone 13
+        ctx.fillStyle = "black";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(letzterBetrag, secondCanvas.width / 2, secondCanvas.height * 0.68);
+
+        // User-Bild in der unteren Hälfte anzeigen (falls vorhanden) - iPhone 13 Äquivalent
+        if (userBildObjekt) {
+            let imgW = userBildObjekt._drawW || 290;
+            let imgH = userBildObjekt._drawH || 80;
+            let imgX = (secondCanvas.width - imgW) / 2;
+            let imgY = secondCanvas.height * 0.75 + 15;
+            ctx.drawImage(userBildObjekt, imgX, imgY, imgW, imgH);
+        }
+    };
+};
+
+// Dritter Button öffnet animation.mov im Fullscreen und spielt es in Endlosschleife ab
+document.getElementById("dritterButton").onclick = function() {
+    // Video-Element erstellen
+    let video = document.createElement("video");
+    video.src = "animation.mov";
+    video.style.position = "fixed";
+    video.style.top = "0";
+    video.style.left = "0";
+    video.style.width = "100vw";
+    video.style.height = "100vh";
+    video.style.objectFit = "cover";
+    video.style.zIndex = "9999";
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+
+    document.body.appendChild(video);
+
+    // Betrag und Bild als Overlay unten anzeigen
+    let overlay = document.createElement("div");
+    overlay.style.position = "fixed";
+    overlay.style.left = "50%";
+    overlay.style.bottom = "40px";
+    overlay.style.transform = "translateX(-50%)";
+    overlay.style.width = "420px";
+    overlay.style.height = "112px";
+    overlay.style.display = "flex";
+    overlay.style.flexDirection = "column";
+    overlay.style.alignItems = "center";
+    overlay.style.justifyContent = "center";
+    overlay.style.zIndex = "10000";
+    overlay.style.background = "rgba(255,255,255,0.0)"; // transparent
+
+    // Betrag als fixiertes Element - iPhone 13 Äquivalent für Samsung S23
+    let betragDiv = document.createElement("div");
+    betragDiv.textContent = letzterBetrag;
+    betragDiv.style.font = "70px Arial"; // Feste Schriftgröße wie iPhone 13
+    betragDiv.style.color = "black";
+    betragDiv.style.textAlign = "center";
+    betragDiv.style.position = "fixed";
+    betragDiv.style.left = "50%";
+    betragDiv.style.bottom = "850px"; // Noch weiter nach oben verschoben (jetzt 850px)
+    betragDiv.style.transform = "translateX(-50%)";
+    betragDiv.style.zIndex = "10002";
+    document.body.appendChild(betragDiv);
+
+    // Bild bleibt im Overlay - iPhone 13 Äquivalent
+    if (userBildObjekt) {
+        let img = document.createElement("img");
+        img.src = userBildObjekt.src;
+        img.style.width = userBildObjekt._drawW ? userBildObjekt._drawW + "px" : "480px";
+        img.style.height = userBildObjekt._drawH ? userBildObjekt._drawH + "px" : "209px";
+        img.style.objectFit = "contain"; // Seitenverhältnis bleibt erhalten
+        img.style.display = "block";
+        img.style.margin = "0 auto";
+        img.style.position = "relative";
+        img.style.top = "-350px";
+        overlay.appendChild(img);
+    }
+
+    // Datum und Zeit Overlay - iPhone 13 Äquivalent für Samsung S23
+    let dateTimeDiv = document.createElement("div");
+    dateTimeDiv.style.position = "fixed";
+    dateTimeDiv.style.left = "50%";
+    dateTimeDiv.style.bottom = "700px"; // Noch weiter nach oben verschoben (jetzt 700px)
+    dateTimeDiv.style.transform = "translateX(-50%)";
+    dateTimeDiv.style.display = "flex";
+    dateTimeDiv.style.alignItems = "center";
+    dateTimeDiv.style.zIndex = "10001";
+    dateTimeDiv.style.font = "50px Arial"; // Feste Schriftgröße wie iPhone 13
+    dateTimeDiv.style.color = "black";
+    dateTimeDiv.style.background = "none";
+    dateTimeDiv.style.borderRadius = "0";
+    dateTimeDiv.style.padding = "0";
+
+    // Datum
+    let now = new Date();
+    let day = String(now.getDate()).padStart(2, '0');
+    let month = String(now.getMonth() + 1).padStart(2, '0');
+    let year = now.getFullYear();
+    let hours = String(now.getHours()).padStart(2, '0');
+    let minutes = String(now.getMinutes()).padStart(2, '0');
+    let datumSpan = document.createElement("span");
+    datumSpan.textContent = `${day}.${month}.${year}`;
+
+    // Strich
+    let strich = document.createElement("span");
+    strich.textContent = " | ";
+    strich.style.fontWeight = "bold";
+    strich.style.margin = "0 10px";
+
+    // Zeit
+    let zeitSpan = document.createElement("span");
+    zeitSpan.textContent = `${hours}:${minutes}`;
+
+    dateTimeDiv.appendChild(datumSpan);
+    dateTimeDiv.appendChild(strich);
+    dateTimeDiv.appendChild(zeitSpan);
+
+    document.body.appendChild(overlay);
+    document.body.appendChild(dateTimeDiv);
+
+    // Optional: Video und Overlay entfernen beim Klick auf das Video
+    video.onclick = function() {
+        video.parentNode.removeChild(video);
+        overlay.parentNode.removeChild(overlay);
+        dateTimeDiv.parentNode.removeChild(dateTimeDiv);
+        betragDiv.parentNode.removeChild(betragDiv); // Betrag auch entfernen
+    };
+};
+
+// Optional: Dritter Button ausblenden, wenn zweites Canvas geschlossen werden soll
+// Füge das nach Bedarf hinzu, z.B. beim Schließen des zweiten Canvas:
+// document.getElementById("secondCanvas").onclick = function() {
+//     this.style.display = "none";
+//     document.getElementById("dritterButton").style.display = "none";
+// };
+</script>
+
+
+
+
+
+</body>
+</html>
+

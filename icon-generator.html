@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Icon Generator</title>
+</head>
+<body>
+    <h1>App Icon Generator</h1>
+    <p>Klicke die Buttons um Icons zu generieren und herunterzuladen:</p>
+    
+    <button onclick="generateIcon(180)">180x180 Icon generieren</button><br><br>
+    <button onclick="generateIcon(152)">152x152 Icon generieren</button><br><br>
+    <button onclick="generateIcon(120)">120x120 Icon generieren</button><br><br>
+    <button onclick="generateIcon(192)">192x192 Icon generieren</button><br><br>
+    <button onclick="generateIcon(512)">512x512 Icon generieren</button><br><br>
+
+    <canvas id="canvas" style="border: 1px solid #ccc; margin-top: 20px;"></canvas>
+
+    <script>
+        function generateIcon(size) {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Hintergrund
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#4CAF50');
+            gradient.addColorStop(1, '#2196F3');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            
+            // Runde Ecken simulieren
+            ctx.globalCompositeOperation = 'destination-in';
+            ctx.beginPath();
+            ctx.roundRect(0, 0, size, size, size * 0.15);
+            ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+            
+            // Text
+            ctx.fillStyle = 'white';
+            ctx.font = `bold ${size * 0.15}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('APP', size/2, size/2);
+            
+            // Download
+            const link = document.createElement('a');
+            link.download = `icon-${size}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    </script>
+</body>
+</html>
